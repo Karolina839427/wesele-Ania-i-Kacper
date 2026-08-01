@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#f5eee5">
+  <title>Wesele Ani i Kacpra — dodaj zdjęcie</title>
+  <style>
+    :root {
+      --ink: #2f3029;
+      --muted: #707267;
+      --cream: #f7f2ea;
+      --paper: rgba(255, 253, 248, 0.88);
+      --sage: #64725c;
+      --sage-dark: #4d5a47;
+      --gold: #bd9560;
+      --line: rgba(72, 76, 64, 0.14);
+      --error: #a5463c;
+      --shadow: 0 24px 70px rgba(70, 58, 42, 0.13);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 24px;
+      display: grid;
+      place-items: center;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 10% 0%, rgba(214, 192, 159, 0.38), transparent 30%),
+        radial-gradient(circle at 95% 90%, rgba(115, 136, 105, 0.2), transparent 34%),
+        var(--cream);
+      font-family: "Avenir Next", Avenir, "Segoe UI", sans-serif;
+      overflow-x: hidden;
+    }
+
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      z-index: -1;
+      width: 280px;
+      height: 520px;
+      border: 1px solid rgba(100, 114, 92, 0.16);
+      border-radius: 50%;
+      transform: rotate(35deg);
+    }
+
+    body::before { top: -220px; right: -90px; }
+    body::after { bottom: -280px; left: -90px; }
+
+    .card {
+      width: min(100%, 520px);
+      padding: clamp(28px, 7vw, 52px);
+      position: relative;
+      overflow: hidden;
+      text-align: center;
+      background: var(--paper);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      border-radius: 32px 32px 110px 32px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+      animation: reveal 700ms cubic-bezier(.2,.8,.2,1) both;
+    }
+
+    .eyebrow {
+      margin: 0 0 16px;
+      color: var(--gold);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(2.65rem, 12vw, 4.4rem);
+      font-weight: 400;
+      line-height: 0.93;
+      letter-spacing: -0.055em;
+    }
+
+    h1 span {
+      display: block;
+      margin: 10px 0 8px;
+      color: var(--sage);
+      font-family: "Avenir Next", Avenir, "Segoe UI", sans-serif;
+      font-size: 0.29em;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    .intro {
+      max-width: 350px;
+      margin: 24px auto 30px;
+      color: var(--muted);
+      font-size: 1rem;
+      line-height: 1.65;
+    }
+
+    .choices {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .choice {
+      min-height: 126px;
+      padding: 18px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      color: var(--ink);
+      background: rgba(255, 255, 255, 0.56);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      cursor: pointer;
+      font: inherit;
+      transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease, background 180ms ease;
+    }
+
+    .choice:hover {
+      transform: translateY(-3px);
+      border-color: rgba(100, 114, 92, 0.42);
+      background: rgba(255, 255, 255, 0.94);
+      box-shadow: 0 12px 28px rgba(70, 58, 42, 0.1);
+    }
+
+    .choice:active { transform: scale(0.98); }
+    .choice:focus-visible { outline: 3px solid rgba(189, 149, 96, 0.35); outline-offset: 3px; }
+
+    .choice svg {
+      width: 30px;
+      height: 30px;
+      color: var(--sage);
+      stroke-width: 1.6;
+    }
+
+    .choice strong { font-size: 0.94rem; }
+    .choice small { color: var(--muted); font-size: 0.74rem; }
+
+    input[type="file"] {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .upload-panel {
+      display: none;
+      margin-top: 18px;
+      padding: 14px;
+      grid-template-columns: 76px 1fr;
+      align-items: center;
+      gap: 14px;
+      text-align: left;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.56);
+    }
+
+    .upload-panel.visible { display: grid; animation: reveal 350ms ease both; }
+
+    .preview {
+      width: 76px;
+      height: 76px;
+      display: block;
+      object-fit: cover;
+      border-radius: 15px;
+      background: #e8e4dc;
+    }
+
+    .status {
+      margin: 0 0 8px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      line-height: 1.35;
+    }
+
+    .status.error { color: var(--error); }
+    .status.success { color: var(--sage-dark); }
+
+    .progress {
+      height: 5px;
+      overflow: hidden;
+      background: #e9e5dd;
+      border-radius: 99px;
+    }
+
+    .progress-bar {
+      width: 0;
+      height: 100%;
+      background: linear-gradient(90deg, var(--gold), var(--sage));
+      border-radius: inherit;
+      transition: width 250ms ease;
+    }
+
+    .retry {
+      display: none;
+      margin-top: 8px;
+      padding: 0;
+      color: var(--sage-dark);
+      background: none;
+      border: 0;
+      border-bottom: 1px solid currentColor;
+      cursor: pointer;
+      font: 700 0.78rem/1.4 inherit;
+    }
+
+    .retry.visible { display: inline-block; }
+
+    .privacy {
+      margin: 20px 0 0;
+      color: #8a8b82;
+      font-size: 0.72rem;
+      line-height: 1.5;
+    }
+
+    @keyframes reveal {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <p class="eyebrow">Podziel się wspomnieniem</p>
+    <h1>Ani <span>&amp;</span> Kacpra</h1>
+    <p class="intro">Masz piękne ujęcie z naszego wesela? Dodaj je do wspólnego albumu — zajmie Ci to chwilę.</p>
+
+    <section class="choices" aria-label="Wybierz sposób dodania zdjęcia">
+      <button class="choice" type="button" id="galleryButton">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+          <circle cx="8.5" cy="9" r="1.5"></circle>
+          <path d="m4 17 4.5-4.5 3.5 3 2.5-2.5L20 18"></path>
+        </svg>
+        <strong>Wybierz z galerii</strong>
+        <small>Zdjęcia z telefonu</small>
+      </button>
+
+      <button class="choice" type="button" id="cameraButton">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+          <path d="M14.5 5 13 3h-2L9.5 5H6a3 3 0 0 0-3 3v9a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3V8a3 3 0 0 0-3-3h-3.5Z"></path>
+          <circle cx="12" cy="12.5" r="4"></circle>
+        </svg>
+        <strong>Zrób zdjęcie</strong>
+        <small>Uruchom aparat</small>
+      </button>
+    </section>
+
+    <input type="file" id="galleryInput" accept="image/*">
+    <input type="file" id="cameraInput" accept="image/*" capture="environment">
+
+    <section class="upload-panel" id="uploadPanel" aria-live="polite">
+      <img class="preview" id="preview" alt="Podgląd wybranego zdjęcia">
+      <div>
+        <p class="status" id="status">Przygotowujemy zdjęcie…</p>
+        <div class="progress" id="progress" role="progressbar" aria-label="Postęp wysyłania" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="progress-bar" id="progressBar"></div>
+        </div>
+        <button class="retry" id="retryButton" type="button">Spróbuj ponownie</button>
+      </div>
+    </section>
+
+    <p class="privacy">Po wybraniu zdjęcie zapisze się automatycznie w naszym wspólnym albumie.</p>
+  </main>
+
+  <script>
+    const galleryButton = document.getElementById('galleryButton');
+    const cameraButton = document.getElementById('cameraButton');
+    const galleryInput = document.getElementById('galleryInput');
+    const cameraInput = document.getElementById('cameraInput');
+    const uploadPanel = document.getElementById('uploadPanel');
+    const preview = document.getElementById('preview');
+    const status = document.getElementById('status');
+    const progress = document.getElementById('progress');
+    const progressBar = document.getElementById('progressBar');
+    const retryButton = document.getElementById('retryButton');
+    
+    // TUTAJ WKLEJISZ SWÓJ LINK DO SKRYPTU GOOGLE (gdy go utworzysz)
+    const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbya23VU0nr12qaiD-Yg1jeimmolEvyuMA3miQ5zt0LerEDJ6Qmrh3lX-Tz2gCnbaUCp/exec';
+
+    let currentFile = null;
+    let previewUrl = null;
+
+    galleryButton.addEventListener('click', () => galleryInput.click());
+    cameraButton.addEventListener('click', () => cameraInput.click());
+    galleryInput.addEventListener('change', handleSelection);
+    cameraInput.addEventListener('change', handleSelection);
+    retryButton.addEventListener('click', () => currentFile && uploadPhoto(currentFile));
+
+    async function handleSelection(event) {
+      const file = event.target.files?.[0];
+      event.target.value = '';
+      if (!file) return;
+
+      currentFile = file;
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      previewUrl = URL.createObjectURL(file);
+      preview.src = previewUrl;
+      uploadPanel.classList.add('visible');
+      await uploadPhoto(file);
+    }
+
+    async function uploadPhoto(file) {
+      if (GOOGLE_SCRIPT_URL.includes('https://script.google.com/macros/s/AKfycbwGU_WCE5tw3Bx5ZCsKUEG1dtEAzZTbqFkiQ-a_oQol6tSJ8CW1c_YHEh_6iZMxuPBn6Q/exec')) {
+        setState('Brak konfiguracji skryptu docelowego!', 0, 'error');
+        return;
+      }
+
+      setState('Przygotowujemy zdjęcie…', 20);
+      retryButton.classList.remove('visible');
+      galleryButton.disabled = true;
+      cameraButton.disabled = true;
+
+      try {
+        const base64Data = await prepareImageAsBase64(file);
+        setState('Wysyłamy do albumu…', 60);
+
+        const response = await fetch(GOOGLE_SCRIPT_URL, {
+          method: 'POST',
+          body: JSON.stringify({
+            data: base64Data,
+            filename: file.name || 'zdjecie-weselne.jpg',
+            mimetype: file.type || 'image/jpeg'
+          })
+        });
+
+        const result = await response.json();
+
+        if (!result.success) {
+          throw new Error('Nie udało się zapisać pliku.');
+        }
+
+        setState('Gotowe! Dziękujemy za zdjęcie ♥', 100, 'success');
+        currentFile = null;
+      } catch (error) {
+        setState('Coś poszło nie tak. Spróbuj ponownie.', 0, 'error');
+        retryButton.classList.add('visible');
+      } finally {
+        galleryButton.disabled = false;
+        cameraButton.disabled = false;
+      }
+    }
+
+    async function prepareImageAsBase64(file) {
+      if (!file.type.startsWith('image/')) throw new Error('Wybierz plik ze zdjęciem.');
+
+      const image = await createImageBitmap(file);
+      const maximumSide = 1600;
+      const scale = Math.min(1, maximumSide / Math.max(image.width, image.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(image.width * scale);
+      canvas.height = Math.round(image.height * scale);
+      const context = canvas.getContext('2d');
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      image.close();
+
+      return canvas.toDataURL('image/jpeg', 0.82);
+    }
+
+    function setState(message, percentage, type = '') {
+      status.textContent = message;
+      status.className = `status ${type}`.trim();
+      progressBar.style.width = `${percentage}%`;
+      progress.setAttribute('aria-valuenow', String(percentage));
+    }
+  </script>
+</body>
+</html>
